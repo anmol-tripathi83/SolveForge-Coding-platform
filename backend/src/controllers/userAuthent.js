@@ -1,0 +1,76 @@
+const User =  require("../models/user")
+const validate = require('../utils/validator');
+const bcrypt = require("bcrypt");
+const jwt = require('jsonwebtoken');
+
+// To register the new User
+const register = async (req,res)=>{
+    try{
+        // validate the data
+        validate(req.body); 
+        const {firstName, emailId, password}  = req.body;
+        req.body.password = await bcrypt.hash(password, 10);   // no of iteration = 10
+
+        // emailId is already existed can be checked by User.exists(emailId);  but we dont need to do because create function will gave error if email already existed
+        const user = await User.create(req.body);
+        // here we are refering user to access the resource after register without going to login 
+        const token = jwt.sign({_id:user._id , emailId:emailId}, process.env.JWT_KEY, {expiresIn: 60*60});    // expiresIn(in sec)
+        // adding token into cookie
+        res.cookie('token',token,{maxAge: 60*60*1000});    // maxAge (in msec)
+
+        res.status(201).send("User Registered Successfully");
+    }
+    catch(err){
+        res.status(400).send("Error: "+err);
+    }
+}
+
+// To get login to existing uset
+const login = async (req,res)=>{
+    try{
+        const {emailId, password} = req.body;
+
+        if(!emailId || !password) throw new Error("Invalid Credentials");
+
+        // find any user exist with given email
+        const user = await User.findOne({emailId});
+
+        // Check given password is correct or not
+        const match = bcrypt.compare(password, user.password);    // user.password is hash value
+
+        if(!match)
+            throw new Error("Password is wrong");
+
+        // create the jwt token
+        const token =  jwt.sign({_id:user._id, emailId:emailId}, process.env.JWT_KEY, {expiresIn: 60*60});
+        // add it the cookie
+        res.cookie('token',token,{maxAge: 60*60*1000});
+
+        res.status(200).send("Logged In Succeessfully");
+    }
+    catch(err){
+        res.status(401).send("Error: "+err);
+    }
+}
+
+
+// logOut feature
+const logout = async(req,res)=>{
+    try{
+       
+    }
+    catch(err){
+
+    }
+}
+
+const getProfile = async(req,res)=>{
+    try{
+       
+    }
+    catch(err){
+
+    }
+}
+
+module.exports = {register, login, logout, getProfile};
