@@ -17,7 +17,7 @@ const register = async (req,res)=>{
         // emailId is already existed can be checked by User.exists(emailId);  but we dont need to do because create function will gave error if email already existed
         const user = await User.create(req.body);
         // here we are refering user to access the resource after register without going to login 
-        const token = jwt.sign({_id:user._id , emailId:emailId}, process.env.JWT_KEY, {expiresIn: 60*60});    // expiresIn(in sec)
+        const token = jwt.sign({_id:user._id , emailId:emailId, role: "user"}, process.env.JWT_KEY, {expiresIn: 60*60});    // expiresIn(in sec)
         // adding token into cookie
         res.cookie('token',token,{maxAge: 60*60*1000});    // maxAge (in msec)
 
@@ -28,7 +28,7 @@ const register = async (req,res)=>{
     }
 }
 
-// To get login to existing uset
+// To get login to existing user
 const login = async (req,res)=>{
     try{
         const {emailId, password} = req.body;
@@ -45,7 +45,7 @@ const login = async (req,res)=>{
             throw new Error("Password is wrong");
 
         // create the jwt token
-        const token =  jwt.sign({_id:user._id, emailId:emailId}, process.env.JWT_KEY, {expiresIn: 60*60});
+        const token =  jwt.sign({_id:user._id, emailId:emailId, role: user.role}, process.env.JWT_KEY, {expiresIn: 60*60});
         // add it the cookie
         res.cookie('token',token,{maxAge: 60*60*1000});
 
@@ -82,6 +82,28 @@ const logout = async(req,res)=>{
     }
 }
 
+// Admin register feature only admin can register another admin
+const adminRegister = async(req,res)=>{
+    try{
+        //  if(req.result.role!='admin') throw new Error("Invalid Credentials");    // can be used when no admin middleware , only using usermiddeleware and atlast can check role
+        // validate the data;
+        validate(req.body); 
+        const {firstName, emailId, password}  = req.body;
+
+        req.body.password = await bcrypt.hash(password, 10);
+
+        // req.body.role = "admin";  // to make him admin
+
+        const user =  await User.create(req.body);
+        const token =  jwt.sign({_id:user._id , emailId:emailId, role:user.role},process.env.JWT_KEY,{expiresIn: 60*60});
+        res.cookie('token',token,{maxAge: 60*60*1000});
+        res.status(201).send("Admin Registered Successfully");
+    }
+    catch(err){
+        res.status(400).send("Error: "+err);
+    }
+}
+
 const getProfile = async(req,res)=>{
     try{
        
@@ -91,4 +113,4 @@ const getProfile = async(req,res)=>{
     }
 }
 
-module.exports = {register, login, logout, getProfile};
+module.exports = {register, login, logout, getProfile, adminRegister};
