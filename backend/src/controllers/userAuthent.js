@@ -1,3 +1,4 @@
+const redisClient = require("../config/redis");
 const User =  require("../models/user")
 const validate = require('../utils/validator');
 const bcrypt = require("bcrypt");
@@ -10,6 +11,8 @@ const register = async (req,res)=>{
         validate(req.body); 
         const {firstName, emailId, password}  = req.body;
         req.body.password = await bcrypt.hash(password, 10);   // no of iteration = 10
+
+        req.body.role = 'user';   // we are make sure who regiter via this route is only be a user
 
         // emailId is already existed can be checked by User.exists(emailId);  but we dont need to do because create function will gave error if email already existed
         const user = await User.create(req.body);
@@ -54,13 +57,28 @@ const login = async (req,res)=>{
 }
 
 
-// logOut feature
+// logOut feature : We are implementing using Redis(just like catch(fast))
 const logout = async(req,res)=>{
     try{
+       // validate the token, if already invalid then it is already logout
+       // These above validation step is done using middleware now it comes here if valid token
        
+       // fetch the valid the token 
+       const {token} = req.cookies;
+       const payload = jwt.decode(token);
+
+       // Add the token into blocklist of redis till token expire is being completed
+       // If anyone comes with the token in future who doesn't expires till now 
+       // then we can devalidate it using redis blocklist so that we can confirm that given token is not valid now.
+       await redisClient.set(`token:${token}`,'Blocked');   // corresponding me ek value set karna hota h here it is blocked
+       await redisClient.expireAt(`token:${token}`,payload.exp);   // fix the expire,   payload have two properties - expire and create 
+
+       // Finally we clear the cookies
+       res.cookie("token", null, {expires: new Date(Date.now())});    // new token is null and expries in just now
+       res.status(200).send("Logged Out Successfully");
     }
     catch(err){
-
+        res.status(503).send("Error: "+err);   // 503 - service unavl using because of redis related error
     }
 }
 
