@@ -16,9 +16,9 @@ const adminMiddleware = async (req,res,next)=>{
             throw new Error("Invalid token");
         }
 
-        const result = await User.findById(_id);
+        const user = await User.findById(_id);
 
-        if(!result){
+        if(!user){
             throw new Error("User Doesn't Exist");
         }
 
@@ -31,7 +31,7 @@ const adminMiddleware = async (req,res,next)=>{
         if(IsBlocked)
             throw new Error("Invalid Token");
 
-        req.result = result;
+        req.user = user;
 
         next();
     }
