@@ -1,89 +1,124 @@
 const axios = require('axios');
 
-// function to get the language ID
-const getLanguageId = (lang)=>{
-    const language = {
-        "c++":54,
-        "java":62,
-        "javascript":63
-    }
-    return language[lang.toLowerCase()];
-}
-
-// function to submit the batch testcases to get the result  
-const submitBatch = async (submissions)=>{
-  const options = {
-    method: 'POST',
-    url: 'https://judge0-ce.p.rapidapi.com/submissions/batch',
-    params: {
-      base64_encoded: 'false'
-    },
-    headers: {
-      'x-rapidapi-key': 'ab99c6ec42mshfd636ec7c6687efp1b9043jsna684835b0591',
-      'x-rapidapi-host': 'judge0-ce.p.rapidapi.com',
-      'Content-Type': 'application/json'
-    },
-    data: {
-      submissions
-    }
+// Map language names to Piston configurations
+const getLanguageId = (lang) => {
+  const languageMap = {
+    "c++": { pistonLang: "cpp", version: "10.2.0" },
+    "java": { pistonLang: "java", version: "15.0.2" },
+    "javascript": { pistonLang: "javascript", version: "18.15.0" },
+    "python": { pistonLang: "python", version: "3.10.0" },
+    "c": { pistonLang: "c", version: "10.2.0" }
   };
+  
+  const config = languageMap[lang.toLowerCase()];
+  if (!config) {
+    throw new Error(`Language "${lang}" is not supported`);
+  }
+  
+  return config;
+};
 
-  async function fetchData() {
+// Execute code with given test cases thus act as a batch submission although unlike judge0, piston api runs each testcases one by one not in batches  
+const executeCodeWithTestCases = async (completeCode, languageConfig, testCases) => {
+  const results = [];
+  
+  for (const testCase of testCases) {
     try {
-      const response = await axios.request(options);
-      return response.data;
+      // Prepare payload for Piston API
+      let fileName = `main.${languageConfig.pistonLang}`;
+      let code = completeCode;
+      
+      // Special handling for Java
+      if (languageConfig.pistonLang === 'java') {
+        const classNameMatch = completeCode.match(/public\s+class\s+(\w+)/);
+        if (classNameMatch) {
+          fileName = `${classNameMatch[1]}.java`;
+        } else {
+          // Wrap code in a Main class if no class defined
+          code = `public class Main {\n${completeCode}\n}`;
+          fileName = 'Main.java';
+        }
+      }
+      
+      const payload = {
+        language: languageConfig.pistonLang,
+        version: languageConfig.version,
+        files: [{
+          name: fileName,
+          content: code
+        }],
+        stdin: testCase.input || '',
+        args: [],
+        compile_timeout: 10000,
+        run_timeout: 5000,
+        compile_memory_limit: -1,
+        run_memory_limit: -1
+      };
+      
+      // Call Piston API
+      const response = await axios.post(
+        'https://emkc.org/api/v2/piston/execute',
+        payload,
+        {
+          headers: { 'Content-Type': 'application/json' },
+          timeout: 15000
+        }
+      );
+      
+      const result = response.data;
+      
+      // Check if execution was successful
+      const executionSuccess = result.run.code === 0 && !result.run.signal;
+      
+      // Compare output if execution was successful
+      let testPassed = false;
+      let errorMessage = '';
+      
+      if (executionSuccess) {
+        const actualOutput = result.run.stdout ? result.run.stdout.trim() : '';
+        const expectedOutput = testCase.output ? testCase.output.trim() : '';
+        testPassed = actualOutput === expectedOutput;
+        
+        if (!testPassed) {
+          errorMessage = `Expected: "${expectedOutput}", Got: "${actualOutput}"`;
+        }
+      } else {
+        errorMessage = result.run.stderr || 'Runtime error occurred';
+      }
+      
+      results.push({
+        passed: testPassed && executionSuccess,
+        output: result.run.stdout || '',
+        error: errorMessage,
+        time: result.run.time || '0.00',
+        memory: result.run.memory || 0
+      });
+      
     } catch (error) {
-      console.error("error due to api:",error);
+      results.push({
+        passed: false,
+        output: '',
+        error: `Execution failed: ${error.message}`,
+        time: '0.00',
+        memory: 0
+      });
     }
   }
+  
+  return results;
+};
 
-  return await fetchData();
-}
+// Batch execution function: It runs all the visible testcases with completecode and return the result
+const submitBatch = async (completeCode, languageConfig, testCases) => {
+    const executionResults = await executeCodeWithTestCases(completeCode, languageConfig, testCases);
 
-
-const waiting = async(timer)=>{
-  setTimeout(()=>{
-    return 1;
-  },timer);
-}
-
-// function to get the actual result using tokens which is the op of submitBatch function
-// resultToken: ["db54881d-bcf5-4c7b-a2e3-d33fe7e25de7","ecc52a9b-ea80-4a00-ad50-4ab6cc3bb2a1","1b35ec3b-5776-48ef-b646-d5522bdeb2cc"]
-const submitToken = async(resultToken)=>{
-    const options = {
-        method: 'GET',
-        url: 'https://judge0-ce.p.rapidapi.com/submissions/batch',
-        params: {
-          tokens: resultToken.join(","),       // It expects string joined with commas 
-          base64_encoded: 'false',
-          fields: '*'
-        },
-        headers: {
-          'x-rapidapi-key': 'ab99c6ec42mshfd636ec7c6687efp1b9043jsna684835b0591',
-          'x-rapidapi-host': 'judge0-ce.p.rapidapi.com'
-        }
-    };
-
-    async function fetchData() {
-        try {
-          const response = await axios.request(options);
-          return response.data;
-        } catch (error) {
-          console.error(error);
-        }
-    }
+    // Just return the results in a format that matches our check
+    return executionResults.map(result => ({
+      status_id: result.passed ? 3 : 4, // 3 = success, 4 = failure
+      passed: result.passed,
+      error: result.error
+    }));
+};
 
 
-    while(true){
-        const result =  await fetchData();
-
-        const IsResultObtained =  result.submissions.every((r)=>r.status_id>2);  // 1 for in queue, 2 for processing=>need to check again and again, 3 for success and 4 for wrong and >4 for errors
-
-        if(IsResultObtained)
-          return result.submissions;
-
-        await waiting(1000);   // waiting for 1 sec
-    }
-}
-
-module.exports = {getLanguageId,submitBatch,submitToken};
+module.exports = { getLanguageId, submitBatch };

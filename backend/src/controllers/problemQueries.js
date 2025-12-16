@@ -1,54 +1,177 @@
 const Problem = require("../models/problem");
-const {getLanguageId, submitBatch, submitToken} = require("../utils/problemUtility");
+const { getLanguageId, submitBatch } = require("../utils/problemUtility");
 
-const createProblem = async (req,res)=>{
-    const {title, description, difficulty, tags,
-        visibleTestCases, hiddenTestCases, startCode,
-        referenceSolution, problemCreator
-    } = req.body;
+const createProblem = async (req, res) => {
+    const { title, description, difficulty, tags, visibleTestCases, 
+        hiddenTestCases, startCode, referenceSolution } = req.body;
 
-    try{
-        // Iterate over the reference soln 
-        for(const {language, completeCode} of referenceSolution){
-            // get the language ID
-            const languageId = getLanguageId(language);    // to get the language ID
-              
-            // I am creating Batch(group of testcases) submission and then give it to the judgO
-            const submissions = visibleTestCases.map((testcases)=>({
-                source_code:completeCode,
-                language_id: languageId,
-                stdin: testcases.input,
-                expected_output: testcases.output
-            }));
-
-            const submitResult = await submitBatch(submissions);
-            // console.log(submitResult);
-
-            const resultToken = submitResult.map((value)=> value.token);    // submitResult have tokens count equal to testcases
-            // it looks like this => ["db54881d-bcf5-4c7b-a2e3-d33fe7e25de7","ecc52a9b-ea80-4a00-ad50-4ab6cc3bb2a1","1b35ec3b-5776-48ef-b646-d5522bdeb2cc"]
-            
-            const testResult = await submitToken(resultToken);    // testResult comes when statusId pf all testcases > 2
-            //  console.log(testResult);
-
-            for(const test of testResult){
-              if(test.status_id!= 3){       // if not 3 that means either wrong or error
-                return res.status(400).send("Error Occured");
-              }
-            }
+    try {
+        // Validate required fields
+        if (!referenceSolution || !Array.isArray(referenceSolution)) {
+            return res.status(400).send("Reference solution is required");
+        }
+        
+        if (!visibleTestCases || !Array.isArray(visibleTestCases)) {
+            return res.status(400).send("Visible test cases are required");
         }
 
-        // We can store it in our DB
-        const userProblem =  await Problem.create({
+        // Test each reference solution against all visible test cases
+        for (const solution of referenceSolution) {
+            const { language, completeCode } = solution;
+            
+            // Get Piston configuration for the language
+            const languageConfig = getLanguageId(language);
+            
+            console.log(`Testing ${language} solution with ${visibleTestCases.length} test cases...`);
+            
+            // Execute the solution against all test cases
+            const batchResults = await submitBatch(completeCode, languageConfig, visibleTestCases);
+            
+            // Check if any test failed
+            const failedTests = batchResults.filter(test => test.status_id !== 3);
+            
+            if (failedTests.length > 0) {
+                const errorDetails = failedTests.map((test, index) => 
+                `Test case ${index + 1}: ${test.error}`
+                ).join('\n');
+                
+                return res.status(400).send(
+                `Reference solution for ${language} failed:\n${errorDetails}`
+                );
+            }
+            
+            console.log(`✓ All tests passed for ${language}`);
+        }
+
+        // All reference solutions passed - save problem to database
+        const userProblem = await Problem.create({
             ...req.body,
-            problemCreator: req.user._id          // admin middleware saves user in req obj
+            problemCreator: req.user._id
         });
 
         res.status(201).send("Problem Saved Successfully");
+
+    } catch (err) {
+        console.error("Error creating problem:", err);
+        res.status(400).send("Error: " + err.message);
+    }
+};
+
+
+const updateProblem = async (req,res)=>{ 
+    const {id} = req.params;    // fetch id of problem which is going to update
+    const {title,description,difficulty,tags,
+        visibleTestCases,hiddenTestCases,startCode,
+        referenceSolution
+    } = req.body;
+
+    try{
+        if(!id){
+            return res.status(400).send("Missing ID Field");
+        }   
+
+        // Validate required fields
+        if (!referenceSolution || !Array.isArray(referenceSolution)) {
+            return res.status(400).send("Reference solution is required");
+        }
+        
+        if (!visibleTestCases || !Array.isArray(visibleTestCases)) {
+            return res.status(400).send("Visible test cases are required");
+        }
+
+        const DsaProblem =  await Problem.findById(id);
+        if(!DsaProblem){
+            return res.status(404).send("Problem with the given ID is not found");
+        }
+        
+        // Test each reference solution against all visible test cases
+        for (const solution of referenceSolution) {
+            const { language, completeCode } = solution;
+            
+            // Get Piston configuration for the language
+            const languageConfig = getLanguageId(language);
+            
+            console.log(`Testing ${language} solution with ${visibleTestCases.length} test cases...`);
+            
+            // Execute the solution against all test cases
+            const batchResults = await submitBatch(completeCode, languageConfig, visibleTestCases);
+            
+            // Check if any test failed
+            const failedTests = batchResults.filter(test => test.status_id !== 3);
+            
+            if (failedTests.length > 0) {
+                const errorDetails = failedTests.map((test, index) => 
+                `Test case ${index + 1}: ${test.error}`
+                ).join('\n');
+                
+                return res.status(400).send(
+                `Reference solution for ${language} failed:\n${errorDetails}`
+                );
+            }
+            console.log(`✓ All tests passed for ${language}`);
+        }
+
+        // if referenceSoln is correct for all visible testcases then update it into DB
+        const newProblem = await Problem.findByIdAndUpdate(id , {...req.body}, {runValidators:true, new:true});    // runValidator to run all the schema related validation which doesnot run incase of update by default  and new: true means return new updated obj
+    
+        res.status(200).send({
+            message: "Problem is updated",
+            newProblem
+        });
     }
     catch(err){
-        res.status(400).send("Error: "+err);
+        res.status(500).send("Error: "+err);
     }
 }
 
-module.exports = createProblem;
-  
+const deleteProblem = async(req,res)=>{
+    const {id} = req.params;
+    try{
+        if(!id)
+        return res.status(400).send("ID is Missing");
+
+        const deletedProblem = await Problem.findByIdAndDelete(id);
+
+        if(!deletedProblem) return res.status(404).send("Problem with the given ID is not found");
+
+        res.status(200).send("Problem Successfully Deleted");
+    }
+    catch(err){
+        res.status(500).send("Error: "+err);
+    }
+}
+
+
+const getProblemById = async(req,res)=>{
+    const {id} = req.params;
+    try{
+        if(!id)
+        return res.status(400).send("ID is Missing");
+
+        const problem = await Problem.findById(id);
+
+        if(!problem) return res.status(404).send("Problem with the given ID is not found");
+
+        res.status(200).send(problem);
+    }
+    catch(err){
+        res.status(500).send("Error: "+err);
+    }
+}
+
+const getAllProblem = async(req,res)=>{
+    try{
+        const allProblems = await Problem.find({});    // It will fetch all the problems
+
+        if(allProblems.length==0)
+                return res.status(404).send("Problems are not found");
+
+
+        res.status(200).send(allProblems);
+    }
+    catch(err){
+        res.status(500).send("Error: "+err);
+    }
+}
+
+module.exports = { createProblem, updateProblem, deleteProblem, getProblemById, getAllProblem };
