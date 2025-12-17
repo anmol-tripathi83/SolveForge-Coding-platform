@@ -1,4 +1,5 @@
 const Problem = require("../models/problem");
+const Submission = require("../models/submission");
 const User = require("../models/user");
 const { getLanguageId, submitBatch } = require("../utils/problemUtility");
 
@@ -198,4 +199,24 @@ const allSolvedProblembyUser = async(req, res) =>{
     }
 }
 
-module.exports = { createProblem, updateProblem, deleteProblem, getProblemById, getAllProblem, allSolvedProblembyUser};
+// It will return all the previous submissions for particular problem
+const problemSubmissions = async(req, res) =>{
+    try{
+        const userId = req.user._id;
+        const problemId = req.params.pid;
+
+        const result = await Submission.find({userId, problemId});
+        
+        if(result.length==0)
+            res.status(200).send("No Submission is present");
+
+        res.status(200).send(result);
+    }
+    catch(err){
+        res.status(500).send("Internal Server Error");
+    }
+}
+
+module.exports = { createProblem, updateProblem, 
+    deleteProblem, getProblemById, getAllProblem,
+    allSolvedProblembyUser, problemSubmissions};

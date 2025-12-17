@@ -106,11 +106,28 @@ const adminRegister = async(req,res)=>{
 
 const getProfile = async(req,res)=>{
     try{
-       
+       return res.status(200).send(req.user);
     }
     catch(err){
-
+        res.status(400).send("User not authenticated");
     }
 }
 
-module.exports = {register, login, logout, getProfile, adminRegister};
+
+const deleteProfile = async(req,res)=>{
+    try{
+       const userId = req.user._id;
+        // userSchema se delete
+        await User.findByIdAndDelete(userId);
+
+        // user ka Submissions bhi delete karo...
+        // await Submission.deleteMany({userId});    // It deletes all submission with the userId but more robust way is written using post run in models/user.js
+        
+        res.status(200).send("Account Deleted Successfully");
+    }
+    catch(err){
+        res.status(500).send("Internal Server Error");
+    }
+}
+
+module.exports = {register, login, logout, getProfile, adminRegister, deleteProfile};

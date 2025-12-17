@@ -1,5 +1,5 @@
 const express = require('express');
-const { register, login, logout, getProfile, adminRegister} = require('../controllers/userAuthent');
+const { register, login, logout, getProfile, adminRegister, deleteProfile} = require('../controllers/userAuthent');
 const userMiddleware = require('../middleware/userMiddleware');
 const adminMiddleware = require('../middleware/adminMiddleware');
 
@@ -14,6 +14,9 @@ authRouter.post('/logout', userMiddleware, logout);    // we are using middlewar
 // Registering the admin
 authRouter.post('/admin/register', adminMiddleware, adminRegister);  // only admin can register the next admin so middleware is used to check whether curr user is admin or not and its token is valid or not
 // GetProfile
-authRouter.get('/getProfile', getProfile);
+authRouter.get('/getProfile', userMiddleware, getProfile);
+
+// Deleting Account
+authRouter.delete('/deleteProfile', userMiddleware, deleteProfile);
 
 module.exports = authRouter;

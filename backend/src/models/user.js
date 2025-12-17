@@ -42,10 +42,16 @@ const userSchema = new Schema({
         type:String,
         required: true
     }
-},{
+    },{
     timestamps:true
 });
 
+// findOneAndDelete attached to findByIdAndDelete and when it called then this post run will executed and deletes all submissions regarding that user
+userSchema.post('findOneAndDelete', async function (userInfo) {   // when findByIdAndDelete delete the user then it returns the deleted user and that is here userInfo
+    if (userInfo) {
+      await mongoose.model('submission').deleteMany({ userId: userInfo._id });
+    }
+});
 
 const User = mongoose.model("User",userSchema);   // modelname: 'User' and collection: users and User is just a JavaScript variable name
 
