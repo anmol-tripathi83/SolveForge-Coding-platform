@@ -51,6 +51,8 @@ const submitCode = async (req,res)=>{
             }else{
                 if(test.status_id===4) status = 'wrong';
                 else if (test.status_id === 5) status = 'tle';
+                else if(test.status_id == 6) status = 'compile time error';
+                else if(test.status_id == 7) status = "run time error";
                 else status = 'error'
 
                 errorMessage = test.error
@@ -65,6 +67,15 @@ const submitCode = async (req,res)=>{
         submittedResult.memory = memory;
 
         await submittedResult.save();
+
+        // Now add the logic to update solvedProvlems count by particular user 
+        // logic is that: we insert problemId in userSchema's problemSolved array , if it is correctly solved by user and not present there
+        
+        if(status === 'accepted' && !req.user.problemSolved.includes(problemId)){
+            req.user.problemSolved.push(problemId);
+            await req.user.save();
+        }
+
 
         res.status(201).send({
             message: "Solution is submitted successfully",

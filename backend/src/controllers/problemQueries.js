@@ -1,4 +1,5 @@
 const Problem = require("../models/problem");
+const User = require("../models/user");
 const { getLanguageId, submitBatch } = require("../utils/problemUtility");
 
 const createProblem = async (req, res) => {
@@ -180,4 +181,21 @@ const getAllProblem = async(req,res)=>{
     }
 }
 
-module.exports = { createProblem, updateProblem, deleteProblem, getProblemById, getAllProblem };
+// It will return all solved problem by the user array
+const allSolvedProblembyUser = async(req, res) =>{
+    try{
+        const userId = req.user._id;
+
+        const user =  await User.findById(userId).populate({   // help to populate inside problem as it is ref to problem act as a join operation: populate will expand problemId to its full detail
+            path:"problemSolved",   // and we are customizing what we need in problemSolved 
+            select:"_id title difficulty tags"
+        });
+        
+        res.status(200).send(user.problemSolved);    // we dont need full detail of problem we want solvedarr only
+    }
+    catch(err){
+      res.status(500).send("Server Error");
+    }
+}
+
+module.exports = { createProblem, updateProblem, deleteProblem, getProblemById, getAllProblem, allSolvedProblembyUser};

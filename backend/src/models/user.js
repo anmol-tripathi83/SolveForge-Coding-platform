@@ -31,8 +31,12 @@ const userSchema = new Schema({
         enum:['user','admin'],
         default: 'user'
     },
-    problemSolved:{
-        type:[String]
+    problemSolved:{   // doubt cleared: we store problemId not submissionId because submission Id will different at each submission even for the same problem
+        type:[{
+            type:Schema.Types.ObjectId,
+            ref:'Problem'       // // IMP: it is model name which is inside bracket 
+        }],
+        unique: true
     },
     password:{
         type:String,
@@ -43,6 +47,6 @@ const userSchema = new Schema({
 });
 
 
-const User = mongoose.model("user",userSchema);
+const User = mongoose.model("User",userSchema);   // modelname: 'User' and collection: users and User is just a JavaScript variable name
 
 module.exports = User;

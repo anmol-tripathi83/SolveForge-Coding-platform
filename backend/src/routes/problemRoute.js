@@ -1,7 +1,7 @@
 const express = require('express');
 const adminMiddleware = require('../middleware/adminMiddleware');
 const userMiddleware = require('../middleware/userMiddleware');
-const {createProblem, updateProblem, deleteProblem, getProblemById, getAllProblem} = require('../controllers/problemQueries');
+const {createProblem, updateProblem, deleteProblem, getProblemById, getAllProblem, allSolvedProblembyUser} = require('../controllers/problemQueries');
 
 const problemRouter =  express.Router();
 
@@ -17,8 +17,8 @@ problemRouter.delete("/delete/:id",adminMiddleware, deleteProblem);
 // These three don't require admin access
 // fetch
 problemRouter.get("/problemById/:id",userMiddleware,getProblemById);
-problemRouter.get("/getAllProblem",userMiddleware, getAllProblem);
-// Problem solved by particular user
-// problemRouter.get("/problemSolvedByUser",userMiddleware, allSolvedProblembyUser);
+problemRouter.get("/getAllProblems",userMiddleware, getAllProblem);
+// count of Problem solved by particular user
+problemRouter.get("/problemsSolvedByUser",userMiddleware, allSolvedProblembyUser);
 
 module.exports = problemRouter;  

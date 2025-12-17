@@ -51,6 +51,6 @@ const submissionSchema = new Schema({
   timestamps: true
 });
 
-const Submission = mongoose.model("submissions", submissionSchema);
+const Submission = mongoose.model("Submission", submissionSchema);
 
 module.exports = Submission;
