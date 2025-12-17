@@ -26,6 +26,7 @@ const createProblem = async (req, res) => {
             
             // Execute the solution against all test cases
             const batchResults = await submitBatch(completeCode, languageConfig, visibleTestCases);
+            console.log(batchResults);
             
             // Check if any test failed
             const failedTests = batchResults.filter(test => test.status_id !== 3);
@@ -49,7 +50,10 @@ const createProblem = async (req, res) => {
             problemCreator: req.user._id
         });
 
-        res.status(201).send("Problem Saved Successfully");
+        res.status(201).send({
+            messgae: "Problem Saved Successfully",
+            userProblem
+        });
 
     } catch (err) {
         console.error("Error creating problem:", err);
@@ -148,7 +152,9 @@ const getProblemById = async(req,res)=>{
         if(!id)
         return res.status(400).send("ID is Missing");
 
-        const problem = await Problem.findById(id);
+        // we dont want to send the hidden testcases to the frontend
+        const problem = await Problem.findById(id).select('_id title description difficulty tags visibleTestCases startCode referenceSolution');
+        // also works =>  const problem = await Problem.findById(id).select('-hiddenTesCases -problemCreator');
 
         if(!problem) return res.status(404).send("Problem with the given ID is not found");
 
@@ -161,7 +167,7 @@ const getProblemById = async(req,res)=>{
 
 const getAllProblem = async(req,res)=>{
     try{
-        const allProblems = await Problem.find({});    // It will fetch all the problems
+        const allProblems = await Problem.find({}).select('_id title difficulty tags');    // It will fetch all the problems
 
         if(allProblems.length==0)
                 return res.status(404).send("Problems are not found");

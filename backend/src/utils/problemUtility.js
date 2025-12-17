@@ -19,6 +19,7 @@ const getLanguageId = (lang) => {
 };
 
 // Execute code with given test cases thus act as a batch submission although unlike judge0, piston api runs each testcases one by one not in batches  
+// Execute code with given test cases thus act as a batch submission although unlike judge0, piston api runs each testcases one by one not in batches  
 const executeCodeWithTestCases = async (completeCode, languageConfig, testCases) => {
   const results = [];
   
@@ -66,57 +67,98 @@ const executeCodeWithTestCases = async (completeCode, languageConfig, testCases)
       );
       
       const result = response.data;
+
+      // EXTRACT ACTUAL TIME AND MEMORY FROM PISTON RESPONSE
+      // Time is in seconds as string, convert to milliseconds for display
+      const runTime = parseFloat(result.run.time) || 0;
+      const compileTime = parseFloat(result.compile?.time) || 0;
+      const totalTime = (runTime + compileTime) * 1000; // Convert to ms
       
-      // Check if execution was successful
-      const executionSuccess = result.run.code === 0 && !result.run.signal;
+      // Memory is in bytes, convert to KB
+      const runMemory = result.run.memory || 0;
+      const compileMemory = result.compile?.memory || 0;
+      const totalMemory = Math.max(runMemory, compileMemory) / 1024; // Convert to KB
       
-      // Compare output if execution was successful
+      // Initialize variables
       let testPassed = false;
       let errorMessage = '';
+      let status_id = 8; // Default to internal error
       
-      if (executionSuccess) {
+      // Check for compilation errors first (compile object exists and has error)
+      if (result.compile && result.compile.code !== 0) {
+        // Compilation error
+        status_id = 6;
+        errorMessage = result.compile.stderr || 'Compile time error occurred';
+      }
+      // Check if execution was successful (code 0 and no signal)
+      else if (result.run.code === 0 && !result.run.signal) {
+        // Execution successful, now check output
         const actualOutput = result.run.stdout ? result.run.stdout.trim() : '';
         const expectedOutput = testCase.output ? testCase.output.trim() : '';
-        testPassed = actualOutput === expectedOutput;
         
-        if (!testPassed) {
+        if (actualOutput === expectedOutput) {
+          status_id = 3; // Accepted
+          testPassed = true;
+        } else {
+          status_id = 4; // Wrong Answer
           errorMessage = `Expected: "${expectedOutput}", Got: "${actualOutput}"`;
         }
-      } else {
+      }
+      // Check for time limit exceeded (signal)
+      else if (result.run.signal === 'SIGKILL' || result.run.signal === 'SIGTERM') {
+        status_id = 5; // Time Limit Exceeded
+        errorMessage = 'Time Limit Exceeded';
+      }
+      // Check for runtime error (non-zero exit code but no signal)
+      else if (result.run.code !== 0) {
+        status_id = 7; // Runtime Error
         errorMessage = result.run.stderr || 'Runtime error occurred';
       }
+      // Default to internal error (shouldn't happen if above cases are exhaustive)
+      else {
+        status_id = 8; // Internal Piston API Error
+        errorMessage = 'Unknown error occurred during execution';
+      }
+      
+      // For debugging
+      console.log(`Test case result: status_id=${status_id}, passed=${testPassed}, error=${errorMessage}`);
       
       results.push({
-        passed: testPassed && executionSuccess,
-        output: result.run.stdout || '',
+        passed: testPassed,
+        output: result.run.stdout ? result.run.stdout.trim() : '',
         error: errorMessage,
-        time: result.run.time || '0.00',
-        memory: result.run.memory || 0
+        time: totalTime.toFixed(2),   // Format as milliseconds
+        memory: totalMemory.toFixed(0),   // Format as KB
+        status_id: status_id
       });
       
     } catch (error) {
+      console.error(`Execution failed with error: ${error.message}`);
       results.push({
         passed: false,
         output: '',
         error: `Execution failed: ${error.message}`,
-        time: '0.00',
-        memory: 0
+        time: '0.00',   // random time - in ms
+        memory: '0',    // KB
+        status_id: 8    // Internal Piston API Error
       });
     }
   }
-  
   return results;
 };
 
 // Batch execution function: It runs all the visible testcases with completecode and return the result
 const submitBatch = async (completeCode, languageConfig, testCases) => {
     const executionResults = await executeCodeWithTestCases(completeCode, languageConfig, testCases);
+    console.log(executionResults);
 
     // Just return the results in a format that matches our check
     return executionResults.map(result => ({
-      status_id: result.passed ? 3 : 4, // 3 = success, 4 = failure
+      status_id: result.passed ? 3 : result.status_id, // 3 = success, 4 = wrong, 5--> TLE, 6->compile-timeerror, 7->Run time error, 8->Internal piston api error
       passed: result.passed,
-      error: result.error
+      error: result.error,
+      time: result.time,
+      memory: result.memory
     }));
 };
 

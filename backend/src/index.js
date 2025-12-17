@@ -8,6 +8,7 @@ const cookieParser =  require('cookie-parser');
 const authRouter = require("./routes/userAuth");
 const redisClient = require('./config/redis');
 const problemRouter = require('./routes/problemRoute');
+const submitRouter = require('./routes/submitRoute');
 
 // convert incoming json into js object
 app.use(express.json());
@@ -16,6 +17,7 @@ app.use(cookieParser());
 
 app.use('/user', authRouter);
 app.use('/problem', problemRouter);
+app.use('/submission', submitRouter);
 
 // Now this function parallely handle the connection of both DB (mongoDB and redis DB)
 const InitalizeConnection = async ()=>{
