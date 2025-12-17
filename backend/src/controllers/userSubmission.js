@@ -2,6 +2,7 @@ const Problem = require("../models/problem");
 const Submission = require("../models/submission");
 const {getLanguageId, submitBatch} = require("../utils/problemUtility");
 
+// Function to finally execute the submitted code by the user with hidden test cases 
 const submitCode = async (req,res)=>{
     try{
         const userId = req.user._id;
@@ -88,4 +89,39 @@ const submitCode = async (req,res)=>{
 
 }
 
-module.exports = submitCode;
+// function to run the submitted code by the user with visible testcases
+const runCode = async(req,res)=>{
+    try{
+        const userId = req.user._id;
+        if(!userId) return res.status(400).send("User is not authenticated");
+
+        const problemId = req.params.id;
+
+        const {code, language} = req.body;
+        if(!code || !problemId || !language) 
+            return res.status(400).send("Some field missing");
+
+        // Fetch the problem from database
+        const problem =  await Problem.findById(problemId);
+
+        // # Now need to run submiited code from piston API to get the result
+        // Get Piston configuration for the language
+        const languageConfig = getLanguageId(language);
+
+        console.log(`Testing ${language} solution with ${problem.visibleTestCases.length} visible test cases...`);
+
+        // Execute the solution against all visible test cases
+        const batchResults = await submitBatch(code, languageConfig, problem.visibleTestCases);
+        // console.log(batchResults);
+
+        res.status(201).send({
+            message: "Solution is executed successfully",
+            batchResults
+        });
+    }
+    catch(err){
+        res.status(500).send("Internal Server Error "+ err);
+    }
+}
+
+module.exports = {submitCode, runCode};
