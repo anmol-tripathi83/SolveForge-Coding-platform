@@ -1,12 +1,19 @@
+import {Routes, Route } from "react-router";
+import Login from "./pages/Login";
+import Signup from "./pages/Signup";
+import Homepage from "./pages/Homepage";
 
+function App(){
 
-function App() {
-  return (
-    <>
-      <button className="btn btn-warning">Warning</button>
-      <div className="flex justify-center bg-red-500 rounded-2xl ">Hello Anmol Tripathi</div>
-    </>
-  );
+  return(
+  <>
+    <Routes>
+      <Route path="/" element={<Homepage/>}></Route>
+      <Route path="/login" element={<Login/>}></Route>
+      <Route path="/signup" element={<Signup/>}></Route>
+    </Routes>
+  </>
+  )
 }
 
 export default App;
