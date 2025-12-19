@@ -19,4 +19,17 @@ authRouter.get('/getProfile', userMiddleware, getProfile);
 // Deleting Account
 authRouter.delete('/deleteProfile', userMiddleware, deleteProfile);
 
+// route to check whether user is authenticated
+authRouter.get('/checkAuth', userMiddleware, (req, res) =>{
+    const reply = {
+        _id: req.user._id,
+        firstName: req.user.firstName,
+        emailId: req.user.emailId
+    }
+    res.status(200). json({
+        user: reply,
+        message: "User is Authenticated"
+    });
+})
+
 module.exports = authRouter;

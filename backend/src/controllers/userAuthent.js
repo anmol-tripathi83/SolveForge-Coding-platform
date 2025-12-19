@@ -21,7 +21,17 @@ const register = async (req,res)=>{
         // adding token into cookie
         res.cookie('token',token,{maxAge: 60*60*1000});    // maxAge (in msec)
 
-        res.status(201).send("User Registered Successfully");
+        // dont want to send all info of user hence preparing reply
+        const reply = {
+            _id: user._id,
+            firstName: user.firstName,
+            emailId: user.emailId
+        }
+
+        res.status(201).json({
+            user: reply,
+            messgae: "User Registered Successfully"
+        });
     }
     catch(err){
         res.status(400).send("Error: "+err);
@@ -49,7 +59,17 @@ const login = async (req,res)=>{
         // add it the cookie
         res.cookie('token',token,{maxAge: 60*60*1000});
 
-        res.status(200).send("Logged In Succeessfully");
+        // dont want to send all info of user hence preparing reply
+        const reply = {
+            _id: user._id,
+            firstName: user.firstName,
+            emailId: user.emailId
+        }
+
+        res.status(200).json({
+            user: reply,
+            messgae: "Logged In Succeessfully"
+        });
     }
     catch(err){
         res.status(401).send("Error: "+err);
