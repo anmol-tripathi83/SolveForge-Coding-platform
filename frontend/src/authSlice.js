@@ -8,7 +8,10 @@ export const registerUser = createAsyncThunk(    // It retunrs promise which is 
             const response =  await axiosClient.post('/user/register', userData);   // call to backend
             return response.data.user;
         } catch (error) {
-            return rejectWithValue(error);
+            return rejectWithValue({
+                message: error.response?.data?.message || "Signup failed",
+                status: error.response?.status || 500,
+            });
         }
     }
 );
@@ -20,7 +23,10 @@ export const loginUser = createAsyncThunk(
             const response = await axiosClient.post('/user/login', credentials);
             return response.data.user;
         } catch (error) {
-            return rejectWithValue(error);
+            return rejectWithValue({
+                message: error.response?.data?.message || "Login failed",
+                status: error.response?.status || 500,
+            });
         }
     }
 );
@@ -32,7 +38,10 @@ export const checkAuth = createAsyncThunk(
             const { data } = await axiosClient.get('/user/checkAuth');
             return data.user;
         } catch (error) {
-            return rejectWithValue(error);
+            return rejectWithValue({
+                message: error.response?.data?.message || "Authentication failed",
+                status: error.response?.status || 500,
+            });
         }
     }
 );
@@ -44,7 +53,10 @@ export const logoutUser = createAsyncThunk(
             await axiosClient.post('/user/logout');
             return null;
         } catch (error) {
-            return rejectWithValue(error);
+           return rejectWithValue({
+                message: error.response?.data?.message || "Logout failed",
+                status: error.response?.status || 500,
+            });
         }
     }
 );

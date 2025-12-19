@@ -9,6 +9,13 @@ const authRouter = require("./routes/userAuth");
 const redisClient = require('./config/redis');
 const problemRouter = require('./routes/problemRoute');
 const submitRouter = require('./routes/submitRoute');
+const cors = require('cors')
+
+// handling cors error
+app.use(cors({    // whatever data I send I send it to this given origin
+    origin: 'http://localhost:5173',
+    credentials: true 
+}))
 
 // convert incoming json into js object
 app.use(express.json());
