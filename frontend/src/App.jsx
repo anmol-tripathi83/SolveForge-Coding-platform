@@ -18,7 +18,7 @@ function App(){
     return(
     <>
       <Routes>
-        <Route path="/" element={isAuthenticated ? <Homepage/>: <Navigate to="/signup" />}></Route>
+        <Route path="/" element={isAuthenticated ? <Homepage/>: <Navigate to="/signup" />}></Route>    {/** Navigate is used for routing navigation */}
         <Route path="/login" element={isAuthenticated ? <Navigate to="/" /> : <Login/>}></Route>
         <Route path="/signup" element={isAuthenticated? <Navigate to="/" /> : <Signup/>}></Route>
       </Routes>

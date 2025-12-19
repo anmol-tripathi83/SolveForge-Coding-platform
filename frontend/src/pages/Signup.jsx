@@ -1,6 +1,10 @@
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';   // neeed to resolve zod using hookresolver
 import { z } from 'zod';
+import { useDispatch, useSelector } from 'react-redux';
+import { useNavigate } from 'react-router';
+import {registerUser} from '../authSlice';
+import { useEffect } from 'react';
 
 {/** Although there is functionality to add validation using react hook form but it is complex to use so to make it simple we use ZOD */}
 // Schema validation for signup page
@@ -19,13 +23,23 @@ const signupSchema = z.object({
 
 // zod
 function Signup(){
+    const dispatch = useDispatch();
+    const navigate = useNavigate();
+    const { isAuthenticated, loading, error } = useSelector((state) => state.auth);
+
     {/**register function returns an oject which is spreading out by spread op */}
     const {register, handleSubmit, formState: { errors }} = useForm({ resolver: zodResolver(signupSchema) });
 
+    useEffect(() => {
+    if (isAuthenticated) {
+      navigate('/');     // here navigation is diff from Navigation in app.jsx bec it only navigate the path 
+    }
+  }, [isAuthenticated, navigate]);   
+ 
     const onSubmit = (data) => {   // data is object => {email: "anmol@gmail.com", firstName: "Anmol", password: "********"}
-        console.log(data)
-
+        // console.log(data)
         // Backend data ko send kar dena chaiye?
+        dispatch(registerUser(data));
     }
 
     return (
