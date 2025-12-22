@@ -7,6 +7,8 @@ import { useDispatch, useSelector} from "react-redux";
 import { useEffect } from "react";
 import AdminPanel from "./pages/AdminPanel";
 import ProblemPage from "./pages/ProblemPage";
+import AdminCreate from "./components/AdminCreate";
+import AdminDelete from "./components/AdminDelete";
 
 function App(){
     
@@ -31,8 +33,11 @@ function App(){
         <Route path="/login" element={isAuthenticated ? <Navigate to="/" /> : <Login/>}></Route>
         <Route path="/signup" element={isAuthenticated? <Navigate to="/" /> : <Signup/>}></Route>
 
-        <Route path="/admin" element={<AdminPanel/>}></Route>
-        {/* <Route path="/admin" element={isAuthenticated && user?.role === 'admin' ? <AdminPanel/> : <Navigate to="/" />}></Route>       * Naviagate to used instead of <HomePage/> because navigate navigate you to that page without refressing[because store got empty therefore it doesnt go to admin page althout at last it is autenticated when useEffect will run]  */}
+        
+        <Route path="/admin" element={isAuthenticated && user?.role === 'admin' ? <AdminPanel /> : <Navigate to="/" />} />
+        <Route path="/admin/create" element={isAuthenticated && user?.role === 'admin' ? <AdminCreate /> : <Navigate to="/" />} />
+        <Route path="/admin/delete" element={isAuthenticated && user?.role === 'admin' ? <AdminDelete /> : <Navigate to="/" />} />
+
 
         <Route path="/problem/:problemId" element={<ProblemPage/>}></Route>
       </Routes>

@@ -1,8 +1,9 @@
 import { useState, useEffect, useRef } from 'react';
 import { useForm } from 'react-hook-form';
 import Editor from '@monaco-editor/react';
-import { useParams } from 'react-router';
-import axiosClient from "../utils/axiosClient"
+import { useNavigate, useParams } from 'react-router';
+import axiosClient from "../utils/axiosClient";
+import SubmissionHistory from "../components/SubmissionHistory"
 
 
 const ProblemPage = () => {
@@ -16,8 +17,16 @@ const ProblemPage = () => {
     const [activeRightTab, setActiveRightTab] = useState('code');  // help to switch tab on Rightside
     const editorRef = useRef(null);    // ref to editor value
     let {problemId}  = useParams();
+    const navigate = useNavigate();
 
     const { handleSubmit } = useForm();
+
+
+    // const langMap = {
+    //     cpp: 'C++',
+    //     java: 'Java',
+    //     javascript: 'JavaScript'
+    // };
 
 
 
@@ -172,26 +181,18 @@ const ProblemPage = () => {
         try {
           const response = await axiosClient.get(`/problem/problemById/${problemId}`);
           
-          const initialCode = response.data.startCode.find((sc) => {
-            if (sc.language.toLowerCase() == "cpp" && selectedLanguage == 'cpp') return true;
-            else if (sc.language == "Java" && selectedLanguage == 'java') return true;
-            else if (sc.language == "Javascript" && selectedLanguage == 'javascript') return true;
+          const initialCode = response.data.startCode.find(sc => sc.language.toLowerCase() === selectedLanguage.toLowerCase()).initialCode || "";
 
-            return false;
-          })?.initialCode || 'Hello';
-
-          console.log(initialCode);
-          setProblem(response.data);
-          // console.log(response.data.startCode);
+          setProblem(response.data); 
           
 
-          console.log(initialCode);
           setCode(initialCode);
           setLoading(false);
           
         } catch (error) {
           console.error('Error fetching problem:', error);
           setLoading(false);
+          navigate("/login");   // to handle if user got unauthenticated then it should go to login page if it is auth then it go to home then can again open that problem
         }
       };
 
@@ -201,8 +202,8 @@ const ProblemPage = () => {
     // Update code when language changes
     useEffect(() => {
       if (problem) {
-        const initialCode = problem.startCode.find(sc => sc.language === selectedLanguage)?.initialCode || '';
-        setCode(initialCode);
+        const initialCode = problem.startCode.find(sc => sc.language.toLowerCase() === selectedLanguage.toLowerCase())?.initialCode || '';
+        setCode(initialCode) || "";
       }
     }, [selectedLanguage, problem]);
 
@@ -403,9 +404,9 @@ const ProblemPage = () => {
                 {/** Submission SubPage */}
                 {activeLeftTab === 'submissions' && (
                   <div>
-                    <h2 className="text-xl font-bold mb-4">My Submissions</h2>
-                    <div className="text-gray-500">
-                      Your submission history will appear here.
+                    {/* <h2 className="text-xl font-bold mb-4 text-center">My Submissions</h2> */}
+                    <div className="text-white bg-gray-500">
+                        <SubmissionHistory problemId={problemId} />
                     </div>
                   </div>
                 )}

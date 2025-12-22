@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { useNavigate, NavLink } from 'react-router'; // Fixed import
+import { NavLink } from 'react-router'; // Fixed import
 import { useDispatch, useSelector } from 'react-redux';
 import axiosClient from '../utils/axiosClient';
 import { logoutUser } from '../authSlice';
@@ -10,7 +10,6 @@ function Homepage() {
     const { user } = useSelector((state) => state.auth);
     const [problems, setProblems] = useState([]);
     const [solvedProblems, setSolvedProblems] = useState([]);
-    const navigate = useNavigate();
 
     // Applying some filters state variable
     const [filters, setFilters] = useState({
@@ -55,10 +54,6 @@ function Homepage() {
         return difficultyMatch && tagMatch && statusMatch;
     });
 
-    const handleAdminPanel = () =>{
-        navigate("/admin");
-    }
-
     return (
         <div className="min-h-screen bg-base-200">
             {/* Navigation Bar */}
@@ -71,16 +66,16 @@ function Homepage() {
                 <div className="flex gap-4 justify-center items-center">
                     {/**Admin panel */}
                     {
-                        user.role === 'admin' ? (
-                            <div className='bg-gray-500 rounded-lg'>
-                            <button className='m-1' onClick={handleAdminPanel}>AdminPanel</button> 
+                        user.role == 'admin' ? (
+                            <div className='btn btn-ghost bg-gray-500'>
+                                <NavLink to="/admin">Admin Panel</NavLink>
                             </div>
                         ) : (<></>)
                     }
                     
                     {/** Name plus dropdown logout button */}
                     <div className="dropdown dropdown-end">
-                        <div tabIndex={0} className="btn btn-ghost">
+                        <div tabIndex={0} className="btn btn-ghost bg-gray-500">
                             {user?.firstName}
                         </div>
                         <ul className="mt-3 p-2 shadow menu menu-sm dropdown-content bg-base-100 rounded-box w-52">
