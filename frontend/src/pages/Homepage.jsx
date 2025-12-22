@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { NavLink } from 'react-router'; // Fixed import
+import { useNavigate, NavLink } from 'react-router'; // Fixed import
 import { useDispatch, useSelector } from 'react-redux';
 import axiosClient from '../utils/axiosClient';
 import { logoutUser } from '../authSlice';
@@ -10,6 +10,7 @@ function Homepage() {
     const { user } = useSelector((state) => state.auth);
     const [problems, setProblems] = useState([]);
     const [solvedProblems, setSolvedProblems] = useState([]);
+    const navigate = useNavigate();
 
     // Applying some filters state variable
     const [filters, setFilters] = useState({
@@ -54,6 +55,10 @@ function Homepage() {
         return difficultyMatch && tagMatch && statusMatch;
     });
 
+    const handleAdminPanel = () =>{
+        navigate("/admin");
+    }
+
     return (
         <div className="min-h-screen bg-base-200">
             {/* Navigation Bar */}
@@ -61,7 +66,19 @@ function Homepage() {
                 <div className="flex-1">
                     <NavLink to="/" className="btn btn-ghost text-xl">SolveForge</NavLink>
                 </div>
-                <div className="flex-none gap-4">
+                {/* <div className='flex bg-blue-500 '>
+                </div> */}
+                <div className="flex gap-4 justify-center items-center">
+                    {/**Admin panel */}
+                    {
+                        user.role === 'admin' ? (
+                            <div className='bg-gray-500 rounded-lg'>
+                            <button className='m-1' onClick={handleAdminPanel}>AdminPanel</button> 
+                            </div>
+                        ) : (<></>)
+                    }
+                    
+                    {/** Name plus dropdown logout button */}
                     <div className="dropdown dropdown-end">
                         <div tabIndex={0} className="btn btn-ghost">
                             {user?.firstName}

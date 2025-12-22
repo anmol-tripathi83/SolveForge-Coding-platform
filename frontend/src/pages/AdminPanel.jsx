@@ -4,7 +4,7 @@ import { z } from 'zod';
 import axiosClient from '../utils/axiosClient';
 import { useNavigate } from 'react-router';
 
-// Zod schema matching the problem schema: validations
+// Zod schema matching the problem schema: validations using zod
 const problemSchema = z.object({
     title: z.string().min(1, 'Title is required'),
     description: z.string().min(1, 'Description is required'),
@@ -39,21 +39,17 @@ const problemSchema = z.object({
 
 function AdminPanel() {
     const navigate = useNavigate();
-    const {
-        register,
-        control,
-        handleSubmit,
-        formState: { errors }
+    const { register, control, handleSubmit, formState: { errors }
     } = useForm({
         resolver: zodResolver(problemSchema),
         defaultValues: {
         startCode: [
-            { language: 'C++', initialCode: '' },
+            { language: 'CPP', initialCode: '' },
             { language: 'Java', initialCode: '' },
             { language: 'JavaScript', initialCode: '' }
         ],
         referenceSolution: [
-            { language: 'C++', completeCode: '' },
+            { language: 'CPP', completeCode: '' },
             { language: 'Java', completeCode: '' },
             { language: 'JavaScript', completeCode: '' }
         ]

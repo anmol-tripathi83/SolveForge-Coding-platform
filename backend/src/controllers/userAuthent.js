@@ -25,7 +25,8 @@ const register = async (req,res)=>{
         const reply = {
             _id: user._id,
             firstName: user.firstName,
-            emailId: user.emailId
+            emailId: user.emailId,
+            role: user.role
         }
 
         res.status(201).json({
@@ -63,7 +64,8 @@ const login = async (req,res)=>{
         const reply = {
             _id: user._id,
             firstName: user.firstName,
-            emailId: user.emailId
+            emailId: user.emailId,
+            role: user.role
         }
 
         res.status(200).json({
@@ -117,7 +119,19 @@ const adminRegister = async(req,res)=>{
         const user =  await User.create(req.body);
         const token =  jwt.sign({_id:user._id , emailId:emailId, role:user.role},process.env.JWT_KEY,{expiresIn: 60*60});
         res.cookie('token',token,{maxAge: 60*60*1000});
-        res.status(201).send("Admin Registered Successfully");
+
+        // dont want to send all info of admin hence preparing reply
+        const reply = {
+            _id: user._id,
+            firstName: user.firstName,
+            emailId: user.emailId,
+            role: user.role
+        }
+
+        res.status(201).json({
+            user: reply,
+            message: "Admin Registered Successfully"
+        });
     }
     catch(err){
         res.status(400).send("Error: "+err);

@@ -6,10 +6,11 @@ import { checkAuth } from "./authSlice";    // import the checkAuth action and t
 import { useDispatch, useSelector} from "react-redux"; 
 import { useEffect } from "react";
 import AdminPanel from "./pages/AdminPanel";
+import ProblemPage from "./pages/ProblemPage";
 
 function App(){
     
-    const {isAuthenticated, loading} = useSelector((state) => state.auth); //this is way to access the state of auth slice, auth is slice name  i.e state.auth return the initialState
+    const {isAuthenticated, loading, user} = useSelector((state) => state.auth); //this is way to access the state of auth slice, auth is slice name  i.e state.auth return the initialState
     const dispatch = useDispatch();
 
     useEffect(() =>{   // It is used to track whether till token expire user is already loggedin or not [run at last]
@@ -29,7 +30,11 @@ function App(){
         <Route path="/" element={isAuthenticated ? <Homepage/>: <Navigate to="/signup" />}></Route>    {/** Navigate is used for routing navigation */}
         <Route path="/login" element={isAuthenticated ? <Navigate to="/" /> : <Login/>}></Route>
         <Route path="/signup" element={isAuthenticated? <Navigate to="/" /> : <Signup/>}></Route>
+
         <Route path="/admin" element={<AdminPanel/>}></Route>
+        {/* <Route path="/admin" element={isAuthenticated && user?.role === 'admin' ? <AdminPanel/> : <Navigate to="/" />}></Route>       * Naviagate to used instead of <HomePage/> because navigate navigate you to that page without refressing[because store got empty therefore it doesnt go to admin page althout at last it is autenticated when useEffect will run]  */}
+
+        <Route path="/problem/:problemId" element={<ProblemPage/>}></Route>
       </Routes>
     </>
     )

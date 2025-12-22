@@ -3,7 +3,7 @@ const axios = require('axios');
 // Map language names to Piston configurations
 const getLanguageId = (lang) => {
   const languageMap = {
-    "c++": { pistonLang: "cpp", version: "10.2.0" },
+    "cpp": { pistonLang: "cpp", version: "10.2.0" },
     "java": { pistonLang: "java", version: "15.0.2" },
     "javascript": { pistonLang: "javascript", version: "18.15.0" },
     "python": { pistonLang: "python", version: "3.10.0" },
