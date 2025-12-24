@@ -34,9 +34,9 @@ const userSchema = new Schema({
     problemSolved:{   // doubt cleared: we store problemId not submissionId because submission Id will different at each submission even for the same problem
         type:[{
             type:Schema.Types.ObjectId,
-            ref:'Problem'       // // IMP: it is model name which is inside bracket 
-        }],
-        unique: true
+            ref:'Problem',       // // IMP: it is model name which is inside bracket 
+            unique: true
+        }]
     },
     password:{
         type:String,

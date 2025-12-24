@@ -50,7 +50,7 @@ const login = async (req,res)=>{
         const user = await User.findOne({emailId});
 
         // Check given password is correct or not
-        const match = bcrypt.compare(password, user.password);    // user.password is hash value
+        const match = await bcrypt.compare(password, user.password);    // user.password is hash value
 
         if(!match)
             throw new Error("Password is wrong");
