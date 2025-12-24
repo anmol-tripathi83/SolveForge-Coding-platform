@@ -28,7 +28,7 @@ app.use('/user', authRouter);
 app.use('/problem', problemRouter);
 app.use('/submission', submitRouter);
 app.use('/ai', aiRouter);
-app.use('/vedio', videoRouter);
+app.use('/video', videoRouter);
 
 // Now this function parallely handle the connection of both DB (mongoDB and redis DB)
 const InitalizeConnection = async ()=>{

@@ -42,7 +42,7 @@ const generateUploadSignature = async (req, res) => {
         public_id: publicId,   // folder name ish name ka hoga
         api_key: process.env.CLOUDINARY_API_KEY,   // public key to find corresponding private key in cloudinary to match the signature
         cloud_name: process.env.CLOUDINARY_CLOUD_NAME,
-        upload_url: `https://api.cloudinary.com/${process.env.CLOUDINARY_CLOUD_NAME}/video/upload`,   // uploaded url
+        upload_url: `https://api.cloudinary.com//v1_1/${process.env.CLOUDINARY_CLOUD_NAME}/video/upload`,   // uploaded url
     });
 
     } catch (error) {
@@ -122,13 +122,13 @@ const saveVideoMetadata = async (req, res) => {
 
 const deleteVideo = async (req, res) => {
   try {
-    const { videoId } = req.params;
-    const userId = req.user._id;
+    // delete on the basis of problemId because any problem have only max 1 vedio
+    const { problemId } = req.params;
 
-    const video = await SolutionVideo.findByIdAndDelete(videoId);
+    const video = await SolutionVideo.findOneAndDelete({problemId: problemId});
     
     if (!video) {
-        return res.status(404).json({ error: 'Video not found' });
+        return res.status(404).json({ error: 'Video Not Found' });
     }
 
     await cloudinary.uploader.destroy(video.cloudinaryPublicId, { resource_type: 'video' , invalidate: true });

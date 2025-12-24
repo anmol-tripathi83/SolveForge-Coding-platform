@@ -163,7 +163,7 @@ const getProblemById = async(req,res)=>{
         if(!problem) return res.status(404).send("Problem with the given ID is not found");
 
         // Fetch the particular vedioSoln associated to this problem if found
-        const video = await SolutionVideo.find({ problemId: id });
+        const video = await SolutionVideo.findOne({ problemId: id });
 
         // if vedio exist then send it with problem otherwise send only prpblem
         if(video){    

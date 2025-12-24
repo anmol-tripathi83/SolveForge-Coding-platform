@@ -10,6 +10,6 @@ videoRouter.get("/create/:problemId", adminMiddleware, generateUploadSignature);
 videoRouter.post("/save", adminMiddleware, saveVideoMetadata);
 
 // Delete the uploaded vedio
-videoRouter.delete("/delete/:videoId", adminMiddleware, deleteVideo);
+videoRouter.delete("/delete/:problemId", adminMiddleware, deleteVideo);
 
 module.exports = videoRouter;
