@@ -2,6 +2,8 @@ const Problem = require("../models/problem");
 const Submission = require("../models/submission");
 const User = require("../models/user");
 const { getLanguageId, submitBatch } = require("../utils/problemUtility");
+const SolutionVideo = require("../models/solutionVideo");
+
 
 const createProblem = async (req, res) => {
     const { title, description, difficulty, tags, visibleTestCases, 
@@ -154,11 +156,24 @@ const getProblemById = async(req,res)=>{
         if(!id)
         return res.status(400).send("ID is Missing");
 
-        // we dont want to send the hidden testcases to the frontend
+        // we dont want to send the hidden testcases, problem_creator to the frontend
         const problem = await Problem.findById(id).select('_id title description difficulty tags visibleTestCases startCode referenceSolution');
         // also works =>  const problem = await Problem.findById(id).select('-hiddenTesCases -problemCreator');
 
         if(!problem) return res.status(404).send("Problem with the given ID is not found");
+
+        // Fetch the particular vedioSoln associated to this problem if found
+        const video = await SolutionVideo.find({ problemId: id });
+
+        // if vedio exist then send it with problem otherwise send only prpblem
+        if(video){    
+            problem.secureUrl = video.secureUrl;
+            problem.cloudinaryPublicId = video.cloudinaryPublicId;
+            problem.thumbnailUrl = video.thumbnailUrl;
+            problem.duration = video.duration;
+
+            return res.status(200).send(problem);  
+        }
 
         res.status(200).send(problem);
     }

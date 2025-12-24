@@ -10,7 +10,8 @@ const redisClient = require('./config/redis');
 const problemRouter = require('./routes/problemRoute');
 const submitRouter = require('./routes/submitRoute');
 const aiRouter = require('./routes/aiChatting');
-const cors = require('cors')
+const videoRouter = require('./routes/videoRouter');
+const cors = require('cors');
 
 // handling cors error
 app.use(cors({    // whatever data I send I send it to this given origin
@@ -27,6 +28,7 @@ app.use('/user', authRouter);
 app.use('/problem', problemRouter);
 app.use('/submission', submitRouter);
 app.use('/ai', aiRouter);
+app.use('/vedio', videoRouter);
 
 // Now this function parallely handle the connection of both DB (mongoDB and redis DB)
 const InitalizeConnection = async ()=>{
