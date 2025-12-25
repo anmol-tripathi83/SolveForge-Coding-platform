@@ -5,6 +5,7 @@ import { useNavigate, useParams } from 'react-router';
 import axiosClient from "../utils/axiosClient";
 import SubmissionHistory from "../components/SubmissionHistory"
 import ChatAI from '../components/ChatAI';
+import Editorial from '../components/Editorial';
 
 
 const ProblemPage = () => {
@@ -229,9 +230,19 @@ const ProblemPage = () => {
                 {/** Editorial Subpage */}
                 {activeLeftTab === 'editorial' && (
                   <div className="prose max-w-none">
-                    <h2 className="text-xl font-bold mb-4">Editorial</h2>
+                    <h2 className="text-xl font-bold mb-4 text-center">Editorial</h2>
                     <div className="whitespace-pre-wrap text-sm leading-relaxed">
-                      {'Editorial is here for the problem'}
+                        {
+                          problem.secureUrl ? 
+                          (<Editorial 
+                          secureUrl={problem.secureUrl} 
+                          thumbnailUrl={problem.thumbnailUrl}
+                          duration={problem.duration}
+                          />) : (
+                            <div className='text-center text-blue-300'>Video Solution For This Problem Is Not Available</div>
+                          )
+                        }
+                        
                     </div>
                   </div>
                 )}

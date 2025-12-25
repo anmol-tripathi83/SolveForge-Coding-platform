@@ -167,12 +167,15 @@ const getProblemById = async(req,res)=>{
 
         // if vedio exist then send it with problem otherwise send only prpblem
         if(video){    
-            problem.secureUrl = video.secureUrl;
-            problem.cloudinaryPublicId = video.cloudinaryPublicId;
-            problem.thumbnailUrl = video.thumbnailUrl;
-            problem.duration = video.duration;
+            const responseData = {
+                ...problem.toObject(),   // convert document into object so that spread op works
+                secureUrl: video.secureUrl,
+                cloudinaryPublicId: video.cloudinaryPublicId,
+                thumbnailUrl: video.thumbnailUrl,
+                duration: video.duration
+            }
 
-            return res.status(200).send(problem);  
+            res.status(200).send(responseData);  
         }
 
         res.status(200).send(problem);
@@ -223,9 +226,15 @@ const problemSubmissions = async(req, res) =>{
         const result = await Submission.find({userId, problemId});
         
         if(result.length==0)
-            res.status(200).send("No Submission is present");
+            res.status(200).json({
+                messgae: "No Previous Submission Found",
+                result: []
+            });
 
-        res.status(200).send(result);
+        res.status(200).json({
+            message: "All submission fetched successfully",
+            result
+        });
     }
     catch(err){
         res.status(500).send("Internal Server Error");

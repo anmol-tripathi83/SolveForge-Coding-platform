@@ -2,7 +2,7 @@ const cloudinary = require('cloudinary').v2;
 const Problem = require("../models/problem");
 const SolutionVideo = require("../models/solutionVideo");
 
-
+// comfig the cloudinary
 cloudinary.config({
     cloud_name: process.env.CLOUDINARY_CLOUD_NAME,
     api_key: process.env.CLOUDINARY_API_KEY,
@@ -80,14 +80,15 @@ const saveVideoMetadata = async (req, res) => {
     }
 
     // generate the thumbnail url, similarly can generate the vedio and image url
-    const thumbnailUrl = cloudinary.url(cloudinaryResource.public_id, {
-        resource_type: 'image',  
-        transformation: [
+    const thumbnailUrl = cloudinary.url(cloudinaryPublicId, {
+      resource_type: 'video',
+      transformation: [
         { width: 400, height: 225, crop: 'fill' },
         { quality: 'auto' },
-        { start_offset: 'auto' }  
-    ],
-        format: 'jpg'
+        { fetch_format: 'auto' }, 
+        { start_offset: 'auto' }  // Automatically selects the best frame
+      ],
+      format: 'jpg'
     });
 
     // Create video solution record
