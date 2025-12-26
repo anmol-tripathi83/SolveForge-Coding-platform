@@ -1,15 +1,18 @@
 import { createAsyncThunk, createSlice } from '@reduxjs/toolkit';
 import axiosClient from './utils/axiosClient'
+import toast from 'react-hot-toast';
 
 export const registerUser = createAsyncThunk(    // It retunrs promise which is handled at below
     'auth/register',
     async (userData, { rejectWithValue }) => {
         try {
             const response =  await axiosClient.post('/user/register', userData);   // call to backend
+            toast.success(response.data.message);
             return response.data.user;
         } catch (error) {
+            toast.error(error.response?.data?.message);
             return rejectWithValue({
-                message: error.response?.data?.message || "Signup failed",
+                message: error.response?.data?.message || "Signup Failed",
                 status: error.response?.status || 500,
             });
         }
@@ -21,8 +24,10 @@ export const loginUser = createAsyncThunk(
     async (credentials, { rejectWithValue }) => {
         try {
             const response = await axiosClient.post('/user/login', credentials);
+            toast.success(response.data.message);
             return response.data.user;
         } catch (error) {
+            toast.error(error.response?.data?.message);
             return rejectWithValue({
                 message: error.response?.data?.message || "Login failed",
                 status: error.response?.status || 500,
@@ -50,10 +55,12 @@ export const logoutUser = createAsyncThunk(
     'auth/logout',
     async (_, { rejectWithValue }) => {
         try {
-            await axiosClient.post('/user/logout');
+            const response = await axiosClient.post('/user/logout');
+            toast.success(response.data.message);
             return null;
         } catch (error) {
-           return rejectWithValue({
+            toast.error(error.response?.data?.message);
+            return rejectWithValue({
                 message: error.response?.data?.message || "Logout failed",
                 status: error.response?.status || 500,
             });

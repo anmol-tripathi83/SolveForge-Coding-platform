@@ -11,6 +11,7 @@ import AdminCreate from "./components/AdminCreate";
 import AdminDelete from "./components/AdminDelete";
 import AdminVideo from "./components/AdminVideo";
 import AdminUpload from "./components/AdminUpload";
+import { Toaster } from 'react-hot-toast';
 
 function App(){
     
@@ -46,6 +47,35 @@ function App(){
 
         <Route path="/problem/:problemId" element={<ProblemPage/>}></Route>
       </Routes>
+
+      <Toaster 
+        position="top-right"
+        toastOptions={{
+          duration: 4000,
+          style: {
+            borderRadius: '10px',
+            padding: '12px 16px',
+          },
+          success: {
+            iconTheme: {
+              primary: '#16A34A',
+              secondary: '#FFFFFF',
+            },
+          },
+          error: {
+            iconTheme: {
+              primary: '#DC2626',
+              secondary: '#FFFFFF',
+            },
+          },
+          loading: {
+            iconTheme: {
+              primary: '#3B82F6',
+              secondary: '#FFFFFF',
+            },
+          },
+        }}
+      />
     </>
     )
 }

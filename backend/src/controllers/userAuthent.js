@@ -15,6 +15,14 @@ const register = async (req,res)=>{
         req.body.role = 'user';   // we are make sure who regiter via this route is only be a user
 
         // emailId is already existed can be checked by User.exists(emailId);  but we dont need to do because create function will gave error if email already existed
+        const checkExist = await User.exists({emailId});
+        if(checkExist){
+            return res.status(400).json({
+                success: false,
+                message: "User Already Exist!",
+            });
+        }
+
         const user = await User.create(req.body);
         // here we are refering user to access the resource after register without going to login 
         const token = jwt.sign({_id:user._id , emailId:emailId, role: "user"}, process.env.JWT_KEY, {expiresIn: 60*60});    // expiresIn(in sec)
@@ -30,12 +38,17 @@ const register = async (req,res)=>{
         }
 
         res.status(201).json({
+            success: true,
             user: reply,
-            messgae: "User Registered Successfully"
+            message: "User Registered Successfully"
         });
     }
     catch(err){
-        res.status(400).send("Error: "+err);
+        console.log("Error from signup Controller: ", err);
+        res.status(500).json({
+            success: false,
+            message: "Internal Server Error"
+        });
     }
 }
 
@@ -44,7 +57,12 @@ const login = async (req,res)=>{
     try{
         const {emailId, password} = req.body;
 
-        if(!emailId || !password) throw new Error("Invalid Credentials");
+        if(!emailId || !password){
+            return res.status(400).json({
+                success: false,
+                message: "Invalid crediantals" 
+            });
+        }
 
         // find any user exist with given email
         const user = await User.findOne({emailId});
@@ -52,8 +70,12 @@ const login = async (req,res)=>{
         // Check given password is correct or not
         const match = await bcrypt.compare(password, user.password);    // user.password is hash value
 
-        if(!match)
-            throw new Error("Password is wrong");
+        if(!match){
+            return res.status(400).json({
+                success: false,
+                message: "Incorrect Password"
+            });
+        }
 
         // create the jwt token
         const token =  jwt.sign({_id:user._id, emailId:emailId, role: user.role}, process.env.JWT_KEY, {expiresIn: 60*60});
@@ -69,12 +91,17 @@ const login = async (req,res)=>{
         }
 
         res.status(200).json({
+            success: true,
             user: reply,
-            messgae: "Logged In Succeessfully"
+            message: "Logged In Succeessfully"
         });
     }
     catch(err){
-        res.status(401).send("Error: "+err);
+        console.log("Error From Login Controller: ", err);
+        res.status(500).json({
+            success: false,
+            message: "Internal Server Error"
+        })
     }
 }
 
@@ -97,10 +124,17 @@ const logout = async(req,res)=>{
 
        // Finally we clear the cookies
        res.cookie("token", null, {expires: new Date(Date.now())});    // new token is null and expries in just now
-       res.status(200).send("Logged Out Successfully");
+       res.status(200).json({
+            success: true,
+            message: "Logout Successfully!"
+       });
     }
     catch(err){
-        res.status(503).send("Error: "+err);   // 503 - service unavl using because of redis related error
+        console.log("Error from logout controller: ", err);
+        res.status(503).json({   // 503 - service unavl using because of redis related error
+            success: false,
+            message: "Internal Server Error"
+        });
     }
 }
 
