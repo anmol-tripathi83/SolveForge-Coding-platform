@@ -1,173 +1,199 @@
 import { useEffect, useState } from 'react';
-import { NavLink } from 'react-router'; // Fixed import
-import { useDispatch, useSelector } from 'react-redux';
+import { useSelector } from 'react-redux';
+import { NavLink } from 'react-router';
 import axiosClient from '../utils/axiosClient';
-import { logoutUser } from '../authSlice';
+import Navbar from '../components/Navbar';
+import { CheckCircle, Filter } from 'lucide-react';
 
 function Homepage() {
-    const dispatch = useDispatch();
-    // we need two state variable here - alll solved problems and all problems
-    const { user } = useSelector((state) => state.auth);
-    const [problems, setProblems] = useState([]);
-    const [solvedProblems, setSolvedProblems] = useState([]);
+  const { user } = useSelector((state) => state.auth);
+  const [problems, setProblems] = useState([]);
+  const [solvedProblems, setSolvedProblems] = useState([]);
+  const [loading, setLoading] = useState(true);
 
-    // Applying some filters state variable
-    const [filters, setFilters] = useState({
-        difficulty: 'all',
-        tag: 'all',
-        status: 'all' 
-    });
+  const [filters, setFilters] = useState({
+    difficulty: 'all',
+    tag: 'all',
+    status: 'all'
+  });
 
-    useEffect(() => {
-        const fetchProblems = async () => {
-            try {
-                const { data } = await axiosClient.get('/problem/getAllProblems');
-                setProblems(data);
-            } catch (error) {
-                console.error('Error fetching problems:', error);
-            }
-        };
-
-        const fetchSolvedProblems = async () => {
-            try {
-                const { data } = await axiosClient.get('/problem/problemsSolvedByUser');
-                setSolvedProblems(data);
-            } catch (error) {
-                console.error('Error fetching solved problems:', error);
-            }
-        };
-
-        fetchProblems();
-        if (user) fetchSolvedProblems();
-    }, [user]);
-
-    const handleLogout = () => {
-        dispatch(logoutUser());
-        setSolvedProblems([]);    // Clear solved problems on logout
+  useEffect(() => {
+    const fetchData = async () => {
+      setLoading(true);
+      try {
+        const [problemsRes, solvedRes] = await Promise.all([
+          axiosClient.get('/problem/getAllProblems'),
+          user ? axiosClient.get('/problem/problemsSolvedByUser') : Promise.resolve({ data: [] })
+        ]);
+        setProblems(problemsRes.data);
+        setSolvedProblems(solvedRes.data);
+      } catch (error) {
+        console.error('Error fetching data:', error);
+      } finally {
+        setLoading(false);
+      }
     };
+
+    fetchData();
+  }, [user]);
 
     const filteredProblems = problems.filter(problem => {
         const difficultyMatch = filters.difficulty === 'all' || problem.difficulty === filters.difficulty;
         const tagMatch = filters.tag === 'all' || problem.tags === filters.tag;
-        const statusMatch = filters.status === 'all' || 
-                        solvedProblems.some(sp => sp._id === problem._id);
+        const statusMatch = filters.status === 'all' ||
+        (filters.status === 'solved' && solvedProblems.some(sp => sp._id === problem._id)) ||
+        (filters.status === 'unsolved' && !solvedProblems.some(sp => sp._id === problem._id));
         return difficultyMatch && tagMatch && statusMatch;
     });
 
+    const getDifficultyColor = (difficulty) => {
+        switch (difficulty.toLowerCase()) {
+        case 'easy': return 'text-success';
+        case 'medium': return 'text-warning';
+        case 'hard': return 'text-error';
+        default: return 'text-base-content';
+        }
+    };
+
     return (
-        <div className="min-h-screen bg-base-200">
-            {/* Navigation Bar */}
-            <nav className="navbar bg-base-100 shadow-lg px-4">
-                <div className="flex-1">
-                    <NavLink to="/" className="btn btn-ghost text-xl">SolveForge</NavLink>
-                </div>
-                {/* <div className='flex bg-blue-500 '>
-                </div> */}
-                <div className="flex gap-4 justify-center items-center">
-                    {/**Admin panel */}
-                    {
-                        user.role == 'admin' ? (
-                            <div className='btn btn-ghost bg-gray-500'>
-                                <NavLink to="/admin">Admin Panel</NavLink>
-                            </div>
-                        ) : (<></>)
-                    }
-                    
-                    {/** Name plus dropdown logout button */}
-                    <div className="dropdown dropdown-end">
-                        <div tabIndex={0} className="btn btn-ghost bg-gray-500">
-                            {user?.firstName}
-                        </div>
-                        <ul className="mt-3 p-2 shadow menu menu-sm dropdown-content bg-base-100 rounded-box w-52">
-                            <li><button onClick={handleLogout}>Logout</button></li>
-                        </ul>
-                    </div>
-                </div>
-            </nav>
+        <div className="min-h-screen">
+        <Navbar />
 
-            {/* Main Content */}
-            <div className="container mx-auto p-4">
-                {/* Filters */}
-                <div className="flex flex-wrap gap-4 mb-6">
-                    {/* New Status Filter */}
-                    <select 
-                        className="select select-bordered"
-                        value={filters.status}
-                        onChange={(e) => setFilters({...filters, status: e.target.value})}
-                    >
-                        <option value="all">All Problems</option>
-                        <option value="solved">Solved Problems</option>
-                    </select>
-
-                    <select 
-                        className="select select-bordered"
-                        value={filters.difficulty}
-                        onChange={(e) => setFilters({...filters, difficulty: e.target.value})}
-                    >
-                        <option value="all">All Difficulties</option>
-                        <option value="easy">Easy</option>
-                        <option value="medium">Medium</option>
-                        <option value="hard">Hard</option>
-                    </select>
-
-                    <select 
-                        className="select select-bordered"
-                        value={filters.tag}
-                        onChange={(e) => setFilters({...filters, tag: e.target.value})}
-                    >
-                        <option value="all">All Tags</option>
-                        <option value="array">Array</option>
-                        <option value="maths">Maths</option>
-                        <option value="graph">Graph</option>
-                        <option value="dp">DP</option>
-                    </select>
-                </div>
-
-                {/* Problems List */}
-                <div className="grid gap-4">
-                {filteredProblems.map(problem => (
-                    <div key={problem._id} className="card bg-base-100 shadow-xl">
-                        <div className="card-body">
-                            <div className="flex items-center justify-between">
-                                <h2 className="card-title">
-                                    <NavLink to={`/problem/${problem._id}`} className="hover:text-primary">
-                                    {problem.title}
-                                    </NavLink>
-                                </h2>
-                                {solvedProblems.some(sp => sp._id === problem._id) && (
-                                    <div className="badge badge-success gap-2">
-                                    <svg xmlns="http://www.w3.org/2000/svg" className="h-4 w-4" viewBox="0 0 20 20" fill="currentColor">
-                                        <path fillRule="evenodd" d="M16.707 5.293a1 1 0 010 1.414l-8 8a1 1 0 01-1.414 0l-4-4a1 1 0 011.414-1.414L8 12.586l7.293-7.293a1 1 0 011.414 0z" clipRule="evenodd" />
-                                    </svg>
-                                    Solved
-                                    </div>
-                                )}
-                            </div>
-                        
-                            <div className="flex gap-2">
-                                <div className={`badge ${getDifficultyBadgeColor(problem.difficulty)}`}>
-                                    {problem.difficulty}
-                                </div>
-                                <div className="badge badge-info">
-                                    {problem.tags}
-                                </div>
-                            </div>
-                        </div>
-                    </div>
-                ))}
+        <div className="container mx-auto px-4 py-6">
+            {/* Stats */}
+            <div className="mb-6">
+                <h1 className="text-2xl font-bold text-center">Problem List</h1>
+                <div className="flex gap-4 text-sm opacity-70 mt-2">
+                    <span>Total: {problems.length}</span>
+                    <span>•</span>
+                    <span>Solved: {solvedProblems.length}</span>
+                    <span>•</span>
+                    <span>Progress: {problems.length > 0 ? Math.round((solvedProblems.length / problems.length) * 100) : 0}%</span>
                 </div>
             </div>
+
+            {/* Filters */}
+            <div className="mb-6 flex flex-wrap gap-3 items-center">
+                <div className="flex items-center gap-2">
+                    <Filter className="w-4 h-4" />
+                    <span className="font-medium">Filter by:</span>
+                </div>
+            
+                <select
+                    className="select select-bordered select-sm"
+                    value={filters.status}
+                    onChange={(e) => setFilters({ ...filters, status: e.target.value })}
+                >
+                    <option value="all">All Problems</option>
+                    <option value="solved">Solved</option>
+                    <option value="unsolved">Unsolved</option>
+                </select>
+
+                <select
+                    className="select select-bordered select-sm"
+                    value={filters.difficulty}
+                    onChange={(e) => setFilters({ ...filters, difficulty: e.target.value })}
+                >
+                    <option value="all">All Difficulty</option>
+                    <option value="easy">Easy</option>
+                    <option value="medium">Medium</option>
+                    <option value="hard">Hard</option>
+                </select>
+
+                <select
+                    className="select select-bordered select-sm"
+                    value={filters.tag}
+                    onChange={(e) => setFilters({ ...filters, tag: e.target.value })}
+                >
+                    <option value="all">All Tags</option>
+                    <option value="array">Array</option>
+                    <option value="maths">Maths</option>
+                    <option value="graph">Graph</option>
+                    <option value="dp">DP</option>
+                </select>
+            </div>
+
+            {/* Problems Table */}
+            <div className="overflow-x-auto">
+            <table className="table w-full">
+                <thead>
+                <tr>
+                    <th className="w-12">Status</th>
+                    <th>Title</th>
+                    <th className="w-32">Difficulty</th>
+                    <th className="w-40">Tag</th>
+                </tr>
+                </thead>
+                <tbody>
+                {loading ? (
+                    Array.from({ length: 5 }).map((_, index) => (
+                    <tr key={index} className="animate-pulse">
+                        <td><div className="h-4 bg-base-200 rounded w-4 mx-auto"></div></td>
+                        <td><div className="h-4 bg-base-200 rounded w-3/4"></div></td>
+                        <td><div className="h-6 bg-base-200 rounded w-16"></div></td>
+                        <td><div className="h-6 bg-base-200 rounded w-24"></div></td>
+                    </tr>
+                    ))
+                ) : filteredProblems.length > 0 ? (
+                    filteredProblems.map((problem) => {
+                    const isSolved = solvedProblems.some(sp => sp._id === problem._id);
+                    
+                    return (
+                        <tr key={problem._id} className="hover">
+                        <td>
+                            {isSolved ? (
+                            <CheckCircle className="w-5 h-5 text-success mx-auto" />
+                            ) : (
+                            <div className="w-5 h-5 rounded-full border border-base-300 mx-auto"></div>
+                            )}
+                        </td>
+                        <td>
+                            <NavLink
+                            to={`/problem/${problem._id}`}
+                            className="link link-hover font-medium"
+                            >
+                            {problem.title}
+                            </NavLink>
+                        </td>
+                        <td>
+                            <span className={`font-medium ${getDifficultyColor(problem.difficulty)}`}>
+                            {problem.difficulty}
+                            </span>
+                        </td>
+                        <td>
+                            <span className="badge badge-outline">
+                            {problem.tags}
+                            </span>
+                        </td>
+                        </tr>
+                    );
+                    })
+                ) : (
+                    <tr>
+                    <td colSpan="4" className="text-center py-12">
+                        <div className="flex flex-col items-center gap-3">
+                        <div className="w-16 h-16 bg-base-200 rounded-full flex items-center justify-center">
+                            <span className="text-2xl">🔍</span>
+                        </div>
+                        <p className="font-medium">No problems found</p>
+                        <p className="text-sm opacity-70">Try adjusting your filters</p>
+                        </div>
+                    </td>
+                    </tr>
+                )}
+                </tbody>
+            </table>
+            </div>
+
+            {/* Footer */}
+            <div className="mt-8 pt-6 border-t border-base-300">
+            <p className="text-center text-sm opacity-70">
+                © {new Date().getFullYear()} SolveForge. All rights reserved.
+            </p>
+            </div>
+        </div>
         </div>
     );
 }
-
-const getDifficultyBadgeColor = (difficulty) => {
-    switch (difficulty.toLowerCase()) {
-        case 'easy': return 'badge-success';
-        case 'medium': return 'badge-warning';
-        case 'hard': return 'badge-error';
-        default: return 'badge-neutral';
-    }
-};
 
 export default Homepage;

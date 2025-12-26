@@ -12,6 +12,7 @@ import AdminDelete from "./components/AdminDelete";
 import AdminVideo from "./components/AdminVideo";
 import AdminUpload from "./components/AdminUpload";
 import { Toaster } from 'react-hot-toast';
+import { initializeTheme } from "./themeSlice";
 
 function App(){
     
@@ -20,7 +21,19 @@ function App(){
 
     useEffect(() =>{   // It is used to track whether till token expire user is already loggedin or not [run at last]
       dispatch(checkAuth());
-    }, [dispatch]);      // if there is no even empty arr then this call again and again but if empty arr then it is called once at start, andother best way is to use const val which not chnage then that time it run only once 
+    }, [dispatch]);      // if there is no even empty arr then this call again and again but if empty arr then it is called once at start, andother best way is to use const val which not chnage then that time it run only once
+    
+
+    // Applied light and dark theme
+    const ThemeInitializer = () => {
+        const dispatch = useDispatch();
+
+        useEffect(() => {
+          dispatch(initializeTheme());
+        }, [dispatch]);
+
+        return null;
+    };
 
 
     if (loading) {
@@ -31,7 +44,9 @@ function App(){
     
     return(
     <>
+      <ThemeInitializer />
       <Routes>
+
         <Route path="/" element={isAuthenticated ? <Homepage/>: <Navigate to="/signup" />}></Route>    {/** Navigate is used for routing navigation */}
         <Route path="/login" element={isAuthenticated ? <Navigate to="/" /> : <Login/>}></Route>
         <Route path="/signup" element={isAuthenticated? <Navigate to="/" /> : <Signup/>}></Route>
