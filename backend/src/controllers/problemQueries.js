@@ -175,7 +175,7 @@ const getProblemById = async(req,res)=>{
                 duration: video.duration
             }
 
-            res.status(200).send(responseData);  
+            return res.status(200).send(responseData);  
         }
 
         res.status(200).send(problem);
@@ -187,13 +187,34 @@ const getProblemById = async(req,res)=>{
 
 const getAllProblem = async(req,res)=>{
     try{
-        const allProblems = await Problem.find({}).select('_id title difficulty tags');    // It will fetch all the problems
+        // 1. Fetch all problems
+        const allProblems = await Problem.find({}).select('_id title difficulty tags').lean();    // lean because it convert plain js object(fast)   // It will fetch all the problems
 
         if(allProblems.length==0)
                 return res.status(404).send("Problems are not found");
 
+        // 2. Extract problem IDs
+        const problemIds = allProblems.map(p => p._id);
 
-        res.status(200).send(allProblems);
+        // 3. Fetch only problemIds which have videos
+        const videos = await SolutionVideo.find({
+            problemId: { $in: problemIds }
+        })
+        .select('problemId')
+        .lean();
+
+        // 4. Create Set for O(1) lookup
+        const videoProblemSet = new Set(
+            videos.map(v => v.problemId.toString())
+        );
+
+        // 5. Merge hasVideo flag
+        const response = allProblems.map(problem => ({
+            ...problem,
+            hasVideo: videoProblemSet.has(problem._id.toString())
+        }));
+
+        res.status(200).send(response);
     }
     catch(err){
         res.status(500).send("Error: "+err);
@@ -225,11 +246,12 @@ const problemSubmissions = async(req, res) =>{
 
         const result = await Submission.find({userId, problemId});
         
-        if(result.length==0)
-            res.status(200).json({
+        if(result.length==0){
+            return res.status(200).json({
                 messgae: "No Previous Submission Found",
                 result: []
             });
+        }
 
         res.status(200).json({
             message: "All submission fetched successfully",
